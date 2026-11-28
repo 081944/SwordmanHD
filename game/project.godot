@@ -28,6 +28,7 @@ Assets="*res://engine/render/assets.gd"
 ScreenLayout="*res://engine/ui/screen_layout.gd"
 InputRouter="*res://engine/input/input_router.gd"
 Game="*res://scripts/game.gd"
+QuickSL="*res://scripts/quick_sl.gd"
 Autotest="*res://scripts/autotest.gd"
 
 [display]
