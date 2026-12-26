@@ -143,6 +143,17 @@ func test_display_mult_from_window():
 	eq(sl.display_mult_of(Vector2(3424, 1926)), 4.0 * 1926.0 / 800.0, "全屏 16:9 以高为准")
 
 
+## 整数倍放大 (原版画质构建): 布局倍数 = 窗口能放下的最大整数倍, 画布 320x200 x 倍数居中; 高清构建仍按分数缩放
+func test_integer_layout_scale():
+	var sl = ScreenLayout
+	eq(sl.integer_scale_of(Vector2i(1920, 1080)), 5, "1080p: 5 倍 (1600x1000, 左右各 160 / 上下各 40 黑边)")
+	eq(sl.integer_scale_of(Vector2i(1280, 800)), 4, "1280x800: 4 倍, 无边")
+	eq(sl.integer_scale_of(Vector2i(2560, 1440)), 7, "2560x1440: 7 倍 (2240x1400)")
+	eq(sl.integer_scale_of(Vector2i(3840, 2160)), 10, "4K: 10 倍 (上限)")
+	eq(sl.integer_scale_of(Vector2i(640, 400)), 2, "小窗也至少 1 个原版像素 = 2 个屏幕像素")
+	eq(sl.integer_scale_of(Vector2i(0, 0)), 1, "没有窗口时按 1 倍")
+
+
 func test_font_row_from_manifest():
 	var r := SettingsSchema.row("font")
 	check(not r.is_empty(), "有字体项")

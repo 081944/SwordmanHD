@@ -34,24 +34,24 @@ func _unhandled_input(event: InputEvent) -> void:
 func _quick_save() -> void:
 	var sc = Game.current
 	if not _is_battle(sc):
-		Game._toast("快速存档只能在战场中使用")
+		Game._toast(UiStrings.t("quicksl.save.battle_only"))
 		return
 	if PlayLog.replaying():
-		Game._toast("回放中不能快存")
+		Game._toast(UiStrings.t("quicksl.save.replay"))
 		return
 	if not sc.in_player_phase():
-		Game._toast("敌方回合或演出中，不能快存")
+		Game._toast(UiStrings.t("quicksl.save.phase"))
 		return
 	if not ALLOW_AFTER_ACTION and not sc.ctl.rules.can_save_battle():
-		Game._toast("我方已有人行动，不能快存")
+		Game._toast(UiStrings.t("quicksl.save.acted"))
 		return
 	var slot: int = (_latest_slot() + 1) % SLOTS
 	var snap: Dictionary = sc.snapshot()
 	if _write_slot(slot, snap):
 		_confirm_until = 0
-		Game._toast("已快速存档 %d/%d（第 %d 回合）" % [slot + 1, SLOTS, int(snap.get("turn", 1))])
+		Game._toast(UiStrings.t("quicksl.save.ok", [slot + 1, SLOTS, int(snap.get("turn", 1))]))
 	else:
-		Game._toast("快速存档失败")
+		Game._toast(UiStrings.t("quicksl.save.fail"))
 
 ## 战场中按 F9: 第一次提示确认, 3 秒内再按一次才读最近一槽
 func _quick_load() -> void:
@@ -59,23 +59,23 @@ func _quick_load() -> void:
 		return
 	var sc = Game.current
 	if not _is_battle(sc):
-		Game._toast("快速读档只能在战场中使用")
+		Game._toast(UiStrings.t("quicksl.load.battle_only"))
 		return
 	if PlayLog.replaying():
-		Game._toast("回放中不能快读")
+		Game._toast(UiStrings.t("quicksl.load.replay"))
 		return
 	var slot := _latest_slot()
 	if slot < 0:
-		Game._toast("还没有快速存档")
+		Game._toast(UiStrings.t("quicksl.load.none"))
 		return
 	var inp = sc.ctl.flow.input if sc.ctl != null and sc.ctl.flow != null else null
 	if inp == null or inp.busy or (sc.vm != null and sc.vm.running):
-		Game._toast("演出或对白中，暂时不能快读")
+		Game._toast(UiStrings.t("quicksl.load.busy"))
 		return
 	var now := Time.get_ticks_msec()
 	if now > _confirm_until:
 		_confirm_until = now + CONFIRM_MSEC
-		Game._toast("再按一次 F9 读取快速存档 %d/%d" % [slot + 1, SLOTS])
+		Game._toast(UiStrings.t("quicksl.load.confirm", [slot + 1, SLOTS]))
 		return
 	_confirm_until = 0
 	_loading = true

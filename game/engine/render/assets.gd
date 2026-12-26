@@ -17,7 +17,10 @@ extends Node
 
 const MAX_TEX_DESKTOP := 16384  # GPU 单边纹理上限的保守取值 (Compatibility/GL 3.3 桌面显卡普遍 >= 16384)
 const MAX_TEX_MOBILE := 4096    # 手机/平板 GL ES 3.0 常见下限; 超过的图载入时等比缩小, 见 tex()/fit_dim()
-const SCALE := 4  # 布局倍数: 原版 320x200 -> 视口 1280x800 (与贴图倍数无关, 窗口缩放由 canvas_items 负责)
+const BASE_SCALE := 4  # 布局倍数基准: 原版 320x200 -> 视口 1280x800
+## 布局倍数: 原版 320x200 -> 视口 320xSCALE x 200xSCALE (与贴图倍数无关)。
+## 原版画质构建 (no_hq) 由 ScreenLayout 按窗口改成整数倍 (见 screen_layout.gd refit), 其余恒为 BASE_SCALE (窗口缩放由 canvas_items 负责)
+var SCALE := BASE_SCALE
 
 var root := ""          # 游戏仓库根: 含 hd4x/ data/
 var orig := ""          # 原图目录 (原图仓库)
@@ -96,7 +99,7 @@ func _init_root_and_args() -> void:
 	tex_budget_max_mb = d.tex_budget_max_mb
 	if tex_budget_max_mb < 0 and d.tex_budget_mb >= 0:
 		tex_budget_max_mb = 0   # 手动指定了预算 = 就要这个预算, 不自动放大 (除非同时给 --tex-budget-max)
-	no_hq = no_hq or d.no_hq
+	no_hq = no_hq or d.no_hq or bool(ProjectSettings.get_setting("swordmanhd/no_hq", false))  # 工程设定可关掉运行时放大 (打包用)
 	if d.hq_timeout_s >= 0.0:
 		hq_timeout_s = d.hq_timeout_s
 	hq_codec = d.hq_codec

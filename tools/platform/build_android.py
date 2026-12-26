@@ -39,6 +39,7 @@ PACKS = os.path.join(REPO, "dist", "packs")   # 全平台共用的唯一一份�
 PACK_DIRS = ["resource", "mod"]   # 手机上也保持 resource/ + mod/ 两个文件夹 (ResPacks 同样的找法); 里面的 .pck 有才推
 PACKAGE = "com.tdj.swordmanhd"    # 与 game/export_presets.cfg 的 package/unique_name、ResPacks.ANDROID_PACKAGE 一致 (tools/tests/test_package_ids.py 校验)
 DEVICE_DIR = "/sdcard/Android/data/%s/files" % PACKAGE
+PLUGIN_SRC = os.path.join(REPO, "game", "android", "plugins", "dualscreen")   # 副屏 Android 插件源码 (有就用 Gradle 构建出包)
 
 
 def die(msg):
@@ -70,7 +71,7 @@ def check_env(home):
 RELEASE_ENV = ("GODOT_ANDROID_KEYSTORE_RELEASE_PATH", "GODOT_ANDROID_KEYSTORE_RELEASE_USER", "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD")
 
 
-def export_apk(godot, release=False):
+def export_apk(godot, release=False, home=None):
     """release: 用环境变量 RELEASE_ENV 给的自己的密钥签 release 版 (Godot 导出时读这三个变量; 同一密钥签的新版能覆盖安装旧版);
     否则用调试签名 (setup_android.py 生成的 debug.keystore, 只适合自己装机)。"""
     if release:
@@ -80,13 +81,18 @@ def export_apk(godot, release=False):
         if not os.path.isfile(os.environ[RELEASE_ENV[0]]):
             die("签名密钥文件不存在: " + os.environ[RELEASE_ENV[0]])
     os.makedirs(OUT, exist_ok=True)
+    if os.path.isdir(PLUGIN_SRC):   # 副屏插件 (Godot v2 Android plugin): 出包前先编出 AAR, 见 build_android_plugin.py
+        import build_android_plugin as BAP
+        BAP.build(home or SA.default_home())
     print("== 导入资源 (godot --import)")
     subprocess.run([godot, "--headless", "--path", os.path.join(REPO, "game"), "--import"], capture_output=True, env=paths.env_for_godot())
     print("== 导出 APK (%s)" % ("release, 自己的密钥" if release else "debug, 调试签名"))
     r = subprocess.run([godot, "--headless", "--path", os.path.join(REPO, "game").replace("\\", "/"), "--export-release" if release else "--export-debug", "Android", APK],
                        capture_output=True, text=True, encoding="utf-8", errors="replace", env=paths.env_for_godot())
     log = r.stdout + r.stderr
-    if r.returncode != 0 or not os.path.isfile(APK) or "Signed" not in log:
+    # 模板版导出在签名后打 "Signed"; Gradle 版由 gradle 自己签名, 只打 "Successfully completed Android gradle build."
+    signed = "Signed" in log or "Successfully completed Android gradle build" in log
+    if r.returncode != 0 or not os.path.isfile(APK) or not signed:
         print(log[-3000:])
         die("导出 APK 失败 (Godot 退出码 %d, 上面是它的输出)" % r.returncode)
     print("  %s  %.1f MB" % (os.path.relpath(APK, REPO), os.path.getsize(APK) / 1048576))
@@ -186,7 +192,7 @@ def main():
     if not a.no_packs and not have_packs():
         print("提示: %s 里没有资源包, 只出 APK (资源包用 资源生成工具 生成, 放进该目录)" % os.path.relpath(PACKS, REPO))
         a.no_packs = True
-    export_apk(godot, a.release)
+    export_apk(godot, a.release, home)
     apk_out = APK
     if a.bundle:
         apk_out = make_bundle(home, os.path.abspath(a.pkgs), a.edition, not a.no_mod, a.release)

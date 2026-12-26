@@ -1,0 +1,39 @@
+// 副屏 (AYN Thor 第二块屏) 的 Godot Android 插件 (v2): Android library, 依赖 Godot Android 库。
+// 插件本体在 src/main/java/com/tdj/dualscreen: DualScreenPlugin 注册为 Godot 单例, 用 Presentation 画到副屏。
+plugins {
+    id 'com.android.library' version '8.6.1'
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+android {
+    namespace 'com.tdj.dualscreen'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 24
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    // 引擎已在游戏 APK 里提供这些类, 编译期用即可 (不把 Godot 库打进 AAR)
+    compileOnly 'org.godotengine:godot:4.7.2.stable'
+}

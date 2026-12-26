@@ -6,6 +6,12 @@
 /ci-logs/
 __pycache__/
 /game/.godot/
+# Android 构建模板 (Godot 生成, 用编辑器「安装 Android 构建模板」或 tools/platform/setup_android.py 装回)
+/game/android/.build_version
+/game/android/build/
+# 副屏插件的 gradle 产物 (源码在 game/android/plugins/dualscreen, AAR 由 tools/platform/build_android_plugin.py 出)
+/game/android/plugins/dualscreen/build/
+/game/android/plugins/dualscreen/.gradle/
 # 工具下载的东西 (Godot、Android 构建环境、便携 7z), 大二进制不入库
 /tools/godot/
 /tools/android/
@@ -18,6 +24,7 @@ __pycache__/
 # 本机开发环境配置 (模板 tools/dev_env.example.json)
 /tools/dev_env.json
 # 任何资源与签名材料都不入库
+/GameResources/
 *.pck
 *.tar.xz
 /original/

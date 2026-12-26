@@ -774,6 +774,34 @@ func cursor_cell() -> Vector2i:
 	return _cursor_cell if cursor.visible else Vector2i(-1, -1)
 
 
+## 本关情报 (关卡名 / 胜利条件 / 失败条件): 「战场情报」窗与辅助面板共用, 内容包只在这里取
+func stage_briefing() -> Dictionary:
+	return Content.stage_info(st.n).get("briefing", {})
+
+
+## 辅助面板 / 副屏 HUD 的数据 (只读, 见 battle_side_panel.gd 与 scripts/dual_screen.gd):
+## 地图与情报页要的关卡/人数, 行动顺序页要的单位表与当前行动单位 (含坐标/已行动/状态位, 副屏画地图点与状态用)
+func side_panel_data() -> Dictionary:
+	var list: Array = []
+	for u in units:
+		if u == null:
+			continue
+		var s = u.st
+		list.append({"uid": s.uid, "name": s.name, "side": s.side, "npc_ally": s.npc_ally,
+			"hp": s.hp, "hp_max": s.hp_max, "mp": s.mp, "mp_max": s.mp_max, "alive": s.alive,
+			"shown": u.shown, "acted": s.acted, "lv": s.lv, "status": s.status, "x": u.cx, "y": u.cy})
+	return {"stage": st.n, "w": st.width, "h": st.height, "dots": ctl.input.map_dots(), "counts": ctl.input.brief_counts(),
+		"briefing": stage_briefing(), "turn": turn, "units": list,
+		"ready": ctl.flow.ready_units().size(),
+		"actor": int(gc.state.get_data(ctl.rules.ctx.params.var_actor))}
+
+
+## F6 辅助面板开关 (scripts/side_panel.gd 转发到这里, 界面本体的创建与刷新在 BattleUi)
+func toggle_side_panel() -> void:
+	if ctl != null:
+		ctl.ui.toggle_side_panel()
+
+
 ## 剧情对白把光标送到单位格 (实测 2026-10-05): slide=cursor 参数为 1 时光标每帧沿对角走 1 格 (+ 状态机),
 ## 走完下一帧才开对白; 否则 立即逐格走完 (先横后竖), 不等。光标显示与否不变 (剧情开头 cursor_hide 后对白不出选择框)。每走一步按 的边缘规则卷镜头:
 ## 光标走到可见 10x8 格的最边一列/行 (且不是地图边) 就把镜头卷 1 格 (30x24 像素), 所以镜头停在离边 1 格处, 不是平滑平移、也不等镜头。

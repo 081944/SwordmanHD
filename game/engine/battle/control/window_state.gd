@@ -27,7 +27,7 @@ func enter() -> void:
 	c.view.hide_info()
 	match kind:
 		BRIEF:
-			node = BattleBrief.new(Content.stage_info(c.bs.st.n).get("briefing", {}), c.brief_counts())
+			node = BattleBrief.new(c.bs.stage_briefing(), c.brief_counts())
 		MAP:
 			node = BattleMapView.new(c.bs.st.n, Vector2i(c.bs.st.width, c.bs.st.height), c.map_dots(), c.cur)
 		DETAIL:

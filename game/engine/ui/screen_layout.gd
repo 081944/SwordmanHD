@@ -63,6 +63,15 @@ static func desktop_icon_image() -> Image:
 	return img
 
 
+## 整数倍放大 (原版画质构建: 1 倍原图 + 最近邻): 画面缩放只用整倍数 —— 1 个原版像素恰好 = SCALE 个屏幕像素, 素材放大后是整齐的方块。
+## 由 refit 按窗口定: 画布 320x200 x 整数倍, canvas_items 用整倍数缩放 (stretch integer), 多出来的留黑边
+## (1080p: 5 倍, 1600x1000 居中, 左右各 160 / 上下各 40)。高清构建 (6 倍烘焙 / hd4x 贴图) 不用:
+## 那些贴图本身平滑, 分数缩放更接近原意。过场视频 (movie_scene) 不受影响, 照常线性缩放。
+static var integer_scale := false
+## 整数倍模式的最大布局倍数 (再大的窗口也按 10 倍留黑边, 免得视口大得离谱)
+const MAX_SCALE := 10
+
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not Platform.is_mobile():
@@ -73,12 +82,37 @@ func _ready() -> void:
 		aspect = DebugArgs.current().aspect
 	var win := get_window()
 	win.min_size = MIN_WINDOW
+	refit()
 	if aspect > 0:
 		_apply_aspect()
 	get_viewport().size_changed.connect(_update)
 	win.size_changed.connect(_refresh_content_aspect)
 	_refresh_content_aspect()
 	add_child(load("res://engine/ui/margin_backdrop.gd").new())  # 宽屏留边的装饰底
+
+
+## 整数倍放大 (原版画质构建): 按窗口定布局倍数与画布大小, 见 integer_scale。窗口变大变小只在换场景时重取倍数
+## (场景根节点的缩放已经按旧倍数建好了, 中途改会让这一场景错位)。
+func refit() -> void:
+	integer_scale = Assets.no_hq and DisplayServer.get_name() != "headless"  # 无头测试没有真窗口, 保持原来的分数缩放
+	if not integer_scale:
+		return
+	var win := get_window()
+	if win.size.x <= 0 or win.size.y <= 0:   # 窗口还没量到大小 (启动瞬间): 留着下次换场景再定
+		return
+	var m := integer_scale_of(win.size)
+	Assets.SCALE = m
+	win.content_scale_size = Vector2i(ORIGINAL) * m
+	win.content_scale_stretch = Window.CONTENT_SCALE_STRETCH_INTEGER
+	win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+	_update()
+
+
+## 窗口能完整放下的最大整数倍 (1080p -> 5, 1280x800 -> 4, 4K -> 10); 没有窗口时 1
+static func integer_scale_of(win: Vector2i) -> int:
+	if win.x <= 0 or win.y <= 0:
+		return 1
+	return clampi(mini(win.x / ORIGINAL.x, win.y / ORIGINAL.y), 1, MAX_SCALE)
 
 
 func _apply_aspect() -> void:
@@ -96,8 +130,10 @@ func set_aspect_mode(mode: String) -> void:
 	_refresh_content_aspect()
 
 
-## 逻辑画面是否随窗口扩展: 自适应且窗口不是 16:10 (宽的加宽, 窄的如 4:3 加高)
+## 逻辑画面是否随窗口扩展: 自适应且窗口不是 16:10 (宽的加宽, 窄的如 4:3 加高)。整数倍模式下恒不扩展 (见 refit)
 static func expands(win: Vector2i, mode: String) -> bool:
+	if integer_scale:
+		return false
 	return mode == "auto" and win.x * 10 != win.y * 16
 
 
@@ -142,8 +178,11 @@ static func center_pos(sz: Vector2i, usable: Rect2i) -> Vector2i:
 ## 显示倍数: 窗口里 1 个原版像素占多少物理像素。canvas_items 的缩放系数 = min(窗口宽 / 视口宽, 窗口高 / 视口高) (keep / expand 都是),
 ## 视口基准 1280x800 (= 320x200 x SCALE)。贴图倍数据此选 (Assets.tex)
 static func display_mult_of(win: Vector2) -> float:
-	var base := ORIGINAL * Assets.SCALE
-	return Assets.SCALE * minf(win.x / base.x, win.y / base.y)
+	var sc := float(Assets.SCALE)
+	if integer_scale:  # 整数倍: 画布 1:1 铺到窗口 (多余留边), 1 原版像素就是 SCALE 个屏幕像素 (见 refit)
+		return sc
+	var base := ORIGINAL * sc
+	return sc * minf(win.x / base.x, win.y / base.y)
 
 
 func display_mult() -> float:
@@ -191,7 +230,8 @@ func _update() -> void:
 
 ## 取整到物理像素 (1/SCALE 原版像素), 保证放大后贴图仍对齐像素
 static func _snap(v: Vector2) -> Vector2:
-	return (v * Assets.SCALE).round() / Assets.SCALE
+	var sc := Assets.SCALE
+	return (v * sc).round() / sc
 
 
 ## 该锚点下 原版坐标 → 画面坐标 的平移 (逻辑像素)。安全区之外多出的宽高按锚点分到两边。

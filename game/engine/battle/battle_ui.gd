@@ -20,6 +20,7 @@ var info: UiInfoBar
 var coord: BattleCoord
 var hidden_tip: BattleHiddenTip
 var choice: ChoiceBox
+var side: BattleSidePanel   # 辅助面板 (F6, 第二屏的单屏调试版, 见 battle_side_panel.gd)
 
 
 func _init(scene) -> void:
@@ -49,6 +50,14 @@ func _ready() -> void:
 ## 挂在界面层的屏幕左上角 (原版坐标, 与地图一样从左上角起)
 func _add_top_left(n: Node) -> void:
 	layer.add(n, ScreenLayout.Anchor.TOP_LEFT)
+
+
+## 辅助面板 (F6): 第一次打开时按需创建, 之后每次重取战场数据 (回合 / 体力 / 单位位置都在变)
+func toggle_side_panel() -> void:
+	if side == null:
+		side = BattleSidePanel.new(bs.side_panel_data)
+		layer.add(side, ScreenLayout.Anchor.CENTER)
+	side.toggle()
 
 
 # ---------------- 跟随单位的图标菜单 ----------------

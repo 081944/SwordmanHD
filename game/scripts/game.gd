@@ -230,6 +230,8 @@ func _ready() -> void:
 	InputRouter.speed_requested.connect(_open_speed_menu)
 	InputRouter.skip_dialog_toggled.connect(_toggle_skip_dialog)
 	InputRouter.guide_requested.connect(func(): GuidePanel.toggle(self, ctx, InputRouter))   # F4 攻略 (挂在 Game 下, 切场景不连带释放)
+	add_child(preload("res://scripts/side_panel.gd").new())   # F6 战场辅助面板 (双屏副屏的调试版, 见 engine/battle/ui/battle_side_panel.gd)
+	add_child(preload("res://scripts/dual_screen.gd").new())   # 双屏机副屏输出 (Android 插件, 见 android/plugins/dualscreen)
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)
@@ -374,6 +376,7 @@ func enter_test_scene(name: String) -> void:
 
 
 func goto(scene: Node) -> void:
+	ScreenLayout.refit()  # 整数倍模式: 窗口大小变过就按新的整数倍换画布 (必须在新场景 _ready 取 Assets.SCALE 之前)
 	if current:
 		current.queue_free()
 		Assets.begin_scene()  # 新场景 _ready 里用到的缓存项记新代; 旧场景释放后只清旧代 (见 Assets.begin_scene)

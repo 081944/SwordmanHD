@@ -31,6 +31,13 @@ Game="*res://scripts/game.gd"
 QuickSL="*res://scripts/quick_sl.gd"
 Autotest="*res://scripts/autotest.gd"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/dualscreen/plugin.cfg")
+
+[swordmanhd]
+no_hq=true
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=800
